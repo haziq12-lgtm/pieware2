@@ -83,7 +83,7 @@ function validatePassword(password) {
 
 function sanitizeInput(input) {
     if (typeof input !== 'string') return input;
-    return input.replace(/[<>]/g, '');
+    return input.replace(/[<>"']/g, '').trim();
 }
 
 // Keyboard Navigation Enhancement
@@ -504,15 +504,18 @@ function performSearch(q) {
         });
     }
 
-    // Search mini projects
-    if (typeof miniProjects !== 'undefined' && miniProjects.length > 0) {
-        html += '<div class="search-category">Mini Projects</div>';
-        miniProjects.forEach((proj, idx) => {
-            if (proj.name && proj.name.toLowerCase().includes(q)) {
-                html += `<div class="search-result-item" onclick="toggleSearch(); loadMiniProject(${idx})">🎯 <span>${esc(proj.name)}</span></div>`;
+    // Search projects (Mini & Community)
+    const allProjs = (typeof getAllProjects === 'function') ? getAllProjects() : [];
+    if (allProjs.length > 0) {
+        const matching = allProjs.filter(p => p.name && p.name.toLowerCase().includes(q));
+        if (matching.length > 0) {
+            html += '<div class="search-category">Project Hub</div>';
+            matching.forEach(proj => {
+                const targetArg = proj.key ? `'${proj.key}'` : allProjs.indexOf(proj);
+                html += `<div class="search-result-item" onclick="toggleSearch(); loadMiniProject(${targetArg})">${proj.builtin ? '🎯' : '👥'} <span>${esc(proj.name)}</span></div>`;
                 resultCount++;
-            }
-        });
+            });
+        }
     }
 
     if (resultCount === 0) {
@@ -909,8 +912,8 @@ function renderShop() {
         grid.innerHTML = `
         <div class="empty-state">
             <div class="empty-state-icon">📦</div>
-            <div class="empty-state-title">{t('No products available')}</div>
-            <div class="empty-state-sub">{t('New products will appear here soon.')}</div>
+            <div class="empty-state-title">${t('No products available')}</div>
+            <div class="empty-state-sub">${t('New products will appear here soon.')}</div>
         </div>`;
         return;
     }
@@ -993,8 +996,8 @@ function setRating(n) {
 }
 
 function submitFeedback() {
-    const name = document.getElementById('fb-name').value.trim();
-    const msg = document.getElementById('fb-msg').value.trim();
+    const name = sanitizeInput(document.getElementById('fb-name').value);
+    const msg = sanitizeInput(document.getElementById('fb-msg').value);
     const type = document.getElementById('fb-type').value;
     if (!name) return showToast(t('Please enter your name'));
     if (!msg) return showToast(t('Please write your review message'));
@@ -1073,8 +1076,8 @@ function renderFeedback(data) {
         list.innerHTML = `
         <div class="empty-state">
             <div class="empty-state-icon">💬</div>
-            <div class="empty-state-title">${currentFeedbackFilter === 'all' ? '{t(\'No reviews yet\')}' : 'No ' + currentFeedbackFilter + ' entries yet'}</div>
-            <div class="empty-state-sub">${currentFeedbackFilter === 'all' ? '{t(\'Be the first to share your thoughts!\')}' : 'Filter for another category'}</div>
+            <div class="empty-state-title">${currentFeedbackFilter === 'all' ? t('No reviews yet') : 'No ' + currentFeedbackFilter + ' entries yet'}</div>
+            <div class="empty-state-sub">${currentFeedbackFilter === 'all' ? t('Be the first to share your thoughts!') : 'Filter for another category'}</div>
         </div>`;
         return;
     }
@@ -2090,10 +2093,23 @@ function guessEmoji(name) {
 
 function getAllProjects() {
     const builtin = MINI_PROJECTS.map((p, i) => ({ name: p[0], level: p[1], mcu: p[2], comps: p[3], builtin: true, idx: i }));
-    const comm = Object.entries(communityProjects).map(([k, v]) => ({
-        name: v.name, level: v.level || 'Easy', mcu: v.mcu, comps: v.components || [],
-        desc: v.desc || '', emoji: v.emoji || '', builtin: false, key: k
-    }));
+    const comm = Object.entries(communityProjects).map(([k, v]) => {
+        let comps = [];
+        if (Array.isArray(v.components)) comps = v.components;
+        else if (Array.isArray(v.comps)) comps = v.comps;
+        else if (v.components && typeof v.components === 'object') comps = Object.values(v.components);
+        else if (v.comps && typeof v.comps === 'object') comps = Object.values(v.comps);
+        return {
+            name: v.name,
+            level: v.level || 'Easy',
+            mcu: v.mcu,
+            comps: comps,
+            desc: v.desc || '',
+            emoji: v.emoji || '',
+            builtin: false,
+            key: k
+        };
+    });
     return builtin.concat(comm);
 }
 
@@ -2110,7 +2126,7 @@ function renderMiniProjects(q) {
     const all = getAllProjects();
     currentProjects = all.filter(p =>
         (projectLevelFilter === 'all' || (projectLevelFilter === 'community' ? !p.builtin : p.level === projectLevelFilter)) &&
-        (!q || ((p.name + ' ' + p.comps.join(' ') + ' ' + p.mcu).toLowerCase().includes(q)))
+        (!q || ((p.name + ' ' + (p.comps || []).join(' ') + ' ' + (p.mcu || '')).toLowerCase().includes(q)))
     );
     const shown = showAllFlag ? currentProjects : currentProjects.slice(0, 9);
     const cnt = document.getElementById('mini-count');
@@ -2121,17 +2137,19 @@ function renderMiniProjects(q) {
         return;
     }
     area.innerHTML = shown.map((p, i) => {
-        const idx = all.indexOf(p);
+        const allIdx = all.indexOf(p);
         const emoji = p.emoji || guessEmoji(p.name);
-        const mcuShort = String(p.mcu).replace(/ \(.*\)/, '');
-        const compList = p.comps.slice(0, 3).join(', ') + (p.comps.length > 3 ? ' +' + (p.comps.length - 3) : '');
+        const mcuShort = String(p.mcu || '').replace(/ \(.*\)/, '');
+        const pComps = Array.isArray(p.comps) ? p.comps : (Array.isArray(p.components) ? p.components : []);
+        const compList = pComps.slice(0, 3).join(', ') + (pComps.length > 3 ? ' +' + (pComps.length - 3) : '');
         const commBadge = p.builtin ? '' : '<span class="lv-badge lv-comm">👥 COMMUNITY</span>';
         const delBtn = (!p.builtin && isAdmin) ? ' <button class="why-btn" style="color:var(--danger); border-color:rgba(244,63,94,0.4);" onclick="deleteCommunity(\'' + p.key + '\')" title="Admin: remove">🗑</button>' : '';
+        const targetArg = p.key ? `'${p.key}'` : allIdx;
         return '<div class="proj-card">' +
             '<div class="proj-head"><span class="proj-emoji">' + emoji + '</span><div class="proj-names"><strong>' + esc(p.name) + '</strong>' + commBadge + delBtn + '</div>' + levelBadge(p.level) + '</div>' +
-            '<div class="proj-meta">🖥️ ' + esc(mcuShort) + ' · 📦 ' + p.comps.length + ' components: ' + esc(compList) + '</div>' +
-            '<div class="proj-btns"><button class="btn btn-gold btn-sm" onclick="loadMiniProject(' + idx + ')">📋 Load in Helper</button>' +
-            '<button class="btn btn-outline btn-sm" onclick="viewProject(' + idx + ')">📖 View</button></div>' +
+            '<div class="proj-meta">🖥️ ' + esc(mcuShort) + ' · 📦 ' + pComps.length + ' components: ' + esc(compList) + '</div>' +
+            '<div class="proj-btns"><button class="btn btn-gold btn-sm" onclick="loadMiniProject(' + targetArg + ')">📋 Load in Helper</button>' +
+            '<button class="btn btn-outline btn-sm" onclick="viewProject(' + targetArg + ')">📖 View</button></div>' +
             '</div>';
     }).join('');
 }
@@ -2155,11 +2173,46 @@ function showAllProjects() {
     if (b) b.style.display = 'none';
 }
 
+function findHubProject(target) {
+    if (!target && target !== 0) return null;
+    if (typeof target === 'object') return target;
+    const all = getAllProjects();
+    if (typeof target === 'string') {
+        const byKey = all.find(p => p.key === target);
+        if (byKey) return byKey;
+    }
+    if (typeof target === 'number' || (typeof target === 'string' && /^\d+$/.test(target))) {
+        const num = parseInt(target, 10);
+        if (all[num]) return all[num];
+        if (currentProjects && currentProjects[num]) return currentProjects[num];
+    }
+    if (typeof target === 'string') {
+        const byName = all.find(p => p.name === target);
+        if (byName) return byName;
+    }
+    return null;
+}
+
 function loadProjectFromObj(p) {
-    if (!MCU_INDEX[p.mcu]) return showToast('MCU not in catalog: ' + p.mcu);
-    document.getElementById('mcu-select').value = p.mcu;
-    helperMcu = p.mcu;
-    helperComps = (p.comps || []).filter(n => COMP_INDEX[n]).slice(0, MAX_COMPS);
+    if (!p) return;
+    let mcu = p.mcu;
+    if (!MCU_INDEX[mcu]) {
+        const matched = Object.keys(MCU_INDEX).find(k => k.toLowerCase() === (mcu || '').toLowerCase().trim());
+        if (matched) mcu = matched;
+        else return showToast('MCU not in catalog: ' + (p.mcu || 'unknown'));
+    }
+    if (helperWifiOnly) {
+        helperWifiOnly = false;
+        const wt = document.getElementById('wifi-toggle');
+        if (wt) wt.checked = false;
+        populateMcuSelect();
+    }
+    const mcuSel = document.getElementById('mcu-select');
+    if (mcuSel) mcuSel.value = mcu;
+    helperMcu = mcu;
+    pinOverrides = {};
+    const rawComps = Array.isArray(p.comps) ? p.comps : (Array.isArray(p.components) ? p.components : (p.comps || p.components ? Object.values(p.comps || p.components) : []));
+    helperComps = rawComps.filter(n => COMP_INDEX[n]).slice(0, MAX_COMPS);
     document.getElementById('breadboard-toggle').checked = false;
     helperBreadboard = false;
     document.getElementById('btn-add-comp').disabled = false;
@@ -2169,16 +2222,18 @@ function loadProjectFromObj(p) {
     showToast('Loaded: ' + p.name + ' — press Generate Source Code!');
 }
 
-function loadMiniProject(idx) {
-    const p = currentProjects[idx];
+function loadMiniProject(target) {
+    const p = findHubProject(target);
     if (p) loadProjectFromObj(p);
+    else showToast('Project could not be found');
 }
 
 function detailHtml(p, sample) {
     const emoji = p.emoji || guessEmoji(p.name);
-    const mcuShort = String(p.mcu).replace(/ \(.*\)/, '');
-    const desc = p.desc || ('A ' + String(p.level).toLowerCase() + '-level build on ' + mcuShort + ' using ' + p.comps.length + ' components: ' + p.comps.join(', ') + '.');
-    const compRows = p.comps.map(c => {
+    const mcuShort = String(p.mcu || '').replace(/ \(.*\)/, '');
+    const pComps = Array.isArray(p.comps) ? p.comps : (Array.isArray(p.components) ? p.components : []);
+    const desc = p.desc || ('A ' + String(p.level).toLowerCase() + '-level build on ' + mcuShort + ' using ' + pComps.length + ' components: ' + pComps.join(', ') + '.');
+    const compRows = pComps.map(c => {
         const hasGuide = (typeof COMPONENT_GUIDES !== 'undefined') && COMPONENT_GUIDES[c];
         const g = hasGuide ? ' <button class="why-btn" onclick="closeView(); openGuide(\'' + esc(c).replace(/'/g, "\\'") + '\')">📖 Guide</button>' : '';
         return '<li>📡 ' + esc(c) + g + '</li>';
@@ -2189,7 +2244,7 @@ function detailHtml(p, sample) {
         '<button class="icon-btn" onclick="closeView()" style="width:34px;height:34px;font-size:0.9rem;flex-shrink:0;">✕</button></div>' +
         '<div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom: var(--space-md);">' + levelBadge(p.level) +
         '<span class="lv-badge lv-comm">🖥️ ' + esc(mcuShort) + '</span>' +
-        '<span class="lv-badge lv-comm">📦 ' + p.comps.length + ' components</span></div>' +
+        '<span class="lv-badge lv-comm">📦 ' + pComps.length + ' components</span></div>' +
         sec('📦 COMPONENTS', '<ul style="list-style:none; padding:0; display:flex; flex-direction:column; gap:0.4rem; font-size:0.85rem;">' + compRows + '</ul>') +
         sec('📝 DESCRIPTION', '<p style="font-size:0.85rem; color:var(--text-muted); margin:0; line-height:1.7;">' + esc(desc) + '</p>') +
         sec('📄 SAMPLE CODE', '<div class="code-container" style="max-height:240px; overflow-y:auto;"><pre style="padding:0.8rem; font-size:0.68rem; margin:0;"><code>' + esc(sample) + '</code></pre></div>') +
@@ -2198,13 +2253,14 @@ function detailHtml(p, sample) {
         '<button class="btn btn-outline btn-sm" onclick="closeView()">Close</button></div>';
 }
 
-function viewProject(idx) {
-    const p = currentProjects[idx];
-    if (!p) return;
+function viewProject(target) {
+    const p = findHubProject(target);
+    if (!p) return showToast('Project details not available');
     window.__viewProj = p;
     let sample = '// Press "Load & Generate" to build the full firmware for this project.';
     const saveM = helperMcu, saveC = helperComps.slice(), saveB = helperBreadboard;
-    const act = (p.comps || []).filter(n => COMP_INDEX[n] && COMP_INDEX[n].k !== 'passive').slice(0, MAX_COMPS);
+    const pComps = Array.isArray(p.comps) ? p.comps : (Array.isArray(p.components) ? p.components : []);
+    const act = pComps.filter(n => COMP_INDEX[n] && COMP_INDEX[n].k !== 'passive').slice(0, MAX_COMPS);
     if (act.length && MCU_INDEX[p.mcu]) {
         helperMcu = p.mcu; helperComps = act; helperBreadboard = false;
         generateCode();
@@ -2271,11 +2327,11 @@ function renderCommChips() {
     ).join('') || '<span style="font-size:0.72rem; color:var(--text-muted);">No components yet — pick from the catalog.</span>';
 }
 function submitCommunityProject() {
-    const name = (document.getElementById('comm-name').value || '').trim();
-    const emoji = (document.getElementById('comm-emoji').value || '').trim();
+    const name = sanitizeInput(document.getElementById('comm-name').value);
+    const emoji = sanitizeInput(document.getElementById('comm-emoji').value);
     const level = document.getElementById('comm-level').value;
     const mcu = document.getElementById('comm-mcu').value;
-    const desc = (document.getElementById('comm-desc').value || '').trim();
+    const desc = sanitizeInput(document.getElementById('comm-desc').value);
     if (!name) return showToast('Project name required');
     if (!mcu || !MCU_INDEX[mcu]) return showToast('Select a valid MCU board');
     if (!commComps.length) return showToast('Add at least 1 component');
