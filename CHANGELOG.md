@@ -1,5 +1,31 @@
 # PIEWARE 2 — CHANGELOG
 
+**v2.5.0** — 27 December 2026 🔥 LIVE RELEASE
+"Navigation & Organization Overhaul"
+
+## ✨ New Features
+- **URL Routing** — Every section now has its own path (`/home`, `/hub`, `/helper`, `/source`, `/calculator`, `/shop`, `/feedback`, `/about`). Tab switching updates the URL, browser back/forward works, and deep links load the correct section directly.
+- **Browser Tab Titles** — The tab title now reflects the active section (e.g. `Pieware 2 | Helper`).
+- **Sub-Tab Navigation** — Sections are now organized into focused tabs:
+  - **Source Code** — Code & Parameters / Serial Monitor
+  - **Calculator** — Basic Circuits / Filters, PCB & Transistors
+  - **Shop** — Store Products / Cytron Catalog
+  - **Hub** — Projects / Resources / Community
+  - **About** — Our Story / Roadmap / Info & Support
+- **Announcement Banner** — Restored the Firebase-powered announcement bar at the top of the Hub. Set `announcements → text` in the Firebase console to publish one; delete it to hide.
+- **Vercel SPA Rewrites** — `vercel.json` added so deep links like `/helper` work on refresh and direct visits.
+
+## 🔧 Fixes
+- **Serial Monitor** — Hardened Web Serial integration: clear "port busy" error when Arduino IDE or another app holds the port, secure-context check, physical USB disconnect handling, proper cleanup on failed connects, and capped output buffer.
+- **Keyboard Navigation** — Fixed operator-precedence bug where any keypress on a focused nav item triggered navigation; now correctly requires Enter.
+- **Simulation Toast Spam** — "Simulation stopped" no longer appears when switching tabs unless a simulation was actually running.
+- **Null Guards** — `announcement-text` and other DOM lookups are now null-safe.
+
+## ⚡ Performance
+- **PWA Cache** — Service worker cache bumped; stale app shells are purged automatically on update.
+
+---
+
 **v2.4.1** — 24 September 2026 🔥 LIVE RELEASE
 "UX & Accessibility Improvements"
 

@@ -1,5 +1,5 @@
 // Pieware 2 Service Worker — offline-first untuk app shell
-const CACHE_NAME = 'pieware2-v2.4.1-fix4';
+const CACHE_NAME = 'pieware2-v2.5.0';
 const ASSETS = [
     './',
     './index.html',
