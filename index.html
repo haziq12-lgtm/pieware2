@@ -180,6 +180,13 @@
     <h2>About Pieware 2</h2>
     <p style="margin-bottom: var(--space-xl);">The story, the roadmap, and how to reach us.</p>
 
+    <div class="subtabs">
+        <button class="subtab-btn active" data-pane="story" onclick="showSubTab('about','story')">📖 Our Story</button>
+        <button class="subtab-btn" data-pane="roadmap" onclick="showSubTab('about','roadmap')">🗺️ Roadmap</button>
+        <button class="subtab-btn" data-pane="info" onclick="showSubTab('about','info')">📋 Info &amp; Support</button>
+    </div>
+
+    <div class="subpane active" id="about-story">
     <!-- OUR STORY (editable via Admin > About Editor) -->
     <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-xl);">
         <h3 style="margin-bottom:0.4rem;">📖 Our Story</h3>
@@ -191,7 +198,9 @@
             <div class="skeleton-line w40"></div>
         </div>
     </div>
+    </div><!-- /subpane story -->
 
+    <div class="subpane" id="about-roadmap">
     <!-- ROADMAP -->
     <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-xl);">
         <h3 style="margin-bottom:0.4rem;">🗺️ Roadmap — What's Coming Next</h3>
@@ -236,7 +245,9 @@
             </div>
         </div>
     </div>
+    </div><!-- /subpane roadmap -->
 
+    <div class="subpane" id="about-info">
     <!-- SUPPORT & FEEDBACK -->
     <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-xl);">
         <h3 style="margin-bottom:0.4rem;">📢 Support &amp; Feedback</h3>
@@ -263,6 +274,7 @@
         </div>
         <a class="btn btn-outline btn-sm" href="https://github.com/haziq12-lgtm/pieware2/blob/main/CHANGELOG.md" target="_blank" rel="noopener" style="margin-top: var(--space-md); text-decoration:none;">📋 View Full Changelog →</a>
     </div>
+    </div><!-- /subpane info -->
 
     <div style="text-align:center; padding: var(--space-lg) 0 var(--space-sm); font-family:var(--font-mono); font-size:0.78rem; color:var(--text-muted);">
         Made with ❤️ for STEM · Built by <strong style="color:var(--gold-light);">x2_Hzq</strong> · v2.4.1
@@ -271,14 +283,24 @@
 
 <!-- ==================== HUB — PROJECT REFERENCES ==================== -->
 <section id="hub">
+    <div class="announcement-banner" id="announcement-banner" style="display:none;">
+        <span>📢</span> <span id="announcement-text"></span>
+    </div>
     <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap; margin-bottom: var(--space-xl);">
         <div>
             <h2 style="margin-bottom:0.3rem;">📂 Project Hub</h2>
             <p style="color:var(--text-muted); margin:0;">Find inspiration, load projects, and start building — all in one place.</p>
         </div>
-        <input type="text" id="mini-search" class="form-control" placeholder="🔍 Search projects..." oninput="renderMiniProjects(this.value)" style="max-width:300px;">
     </div>
 
+    <div class="subtabs">
+        <button class="subtab-btn active" data-pane="projects" onclick="showSubTab('hub','projects')">🚀 Projects</button>
+        <button class="subtab-btn" data-pane="resources" onclick="showSubTab('hub','resources')">📖 Resources</button>
+        <button class="subtab-btn" data-pane="community" onclick="showSubTab('hub','community')">💡 Community</button>
+    </div>
+
+    <div class="subpane active" id="hub-projects">
+    <input type="text" id="mini-search" class="form-control" placeholder="🔍 Search projects..." oninput="renderMiniProjects(this.value)" style="max-width:300px; margin-bottom: var(--space-md);">
     <!-- MINI PROJECTS -->
     <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-xl);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom: var(--space-md);">
@@ -299,7 +321,9 @@
             <button class="btn btn-outline btn-sm" id="mini-showall" onclick="showAllProjects()">📂 Show All Projects →</button>
         </div>
     </div>
+    </div><!-- /subpane projects -->
 
+    <div class="subpane" id="hub-resources">
     <!-- REFERENCE HUB -->
     <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-xl);">
         <h3 style="margin-bottom:0.3rem;">📖 Reference Hub — Curated Resources for Makers</h3>
@@ -315,7 +339,9 @@
             <a class="ref-card" href="https://pimylifeup.com/" target="_blank" rel="noopener"><span class="ref-emoji">🍓</span><strong>Raspberry Pi</strong><span class="ref-tag">Pi projects</span><span class="ref-visit">🔗 Visit</span></a>
         </div>
     </div>
+    </div><!-- /subpane resources -->
 
+    <div class="subpane" id="hub-community">
     <!-- COMMUNITY CONTRIBUTE -->
     <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-xl);">
         <h3 style="margin-bottom:0.3rem;">💡 Contribute Your Project</h3>
@@ -356,6 +382,7 @@
         </div>
         <button class="btn btn-gold" onclick="submitCommunityProject()">🚀 Publish to Community</button>
     </div>
+    </div><!-- /subpane community -->
 
     <div id="hub-stats" style="text-align:center; color:var(--text-muted); font-family:var(--font-mono); font-size:0.75rem; letter-spacing:1px;">— PROJECTS · 8 RESOURCES · BUILT FOR MAKERS</div>
 </section>
@@ -548,7 +575,12 @@
     <h2>Source Code</h2>
     <p style="margin-bottom: var(--space-xl);">Source code generated from your Helper selections — pick an MCU and components in the Helper tab, then press "Generate Source Code". 
         <li>if the generated source code is not working, copy and paste it into your preferred Ai assistant.</li></p>
-    <button class="btn btn-outline btn-sm" style="margin-bottom: var(--space-xl);" onclick="navTo('helper')">⬅ Back to Helper</button>
+    <button class="btn btn-outline btn-sm" style="margin-bottom: var(--space-lg);" onclick="navTo('helper')">⬅ Back to Helper</button>
+    <div class="subtabs">
+        <button class="subtab-btn active" data-pane="code" onclick="showSubTab('source','code')">💻 Code &amp; Parameters</button>
+        <button class="subtab-btn" data-pane="serial" onclick="showSubTab('source','serial')">🔌 Serial Monitor</button>
+    </div>
+    <div class="subpane active" id="source-code">
     <div class="card" id="code-params" style="margin-bottom: var(--space-xl);">
         <h3 style="margin-bottom: 0.4rem;">⚙️ Code Parameters</h3>
         <p style="font-size:0.78rem; margin-bottom: var(--space-md);">Tweak these before generating — your values are injected straight into the code (saved in this browser).</p>
@@ -600,9 +632,11 @@
         <div class="empty-state-title">No code generated yet</div>
         <div class="empty-state-sub">Select an MCU & components in the Helper tab, then press "Generate Source Code".</div>
     </div>
+    </div><!-- /subpane code -->
 
     <!-- SERIAL MONITOR (Web Serial API - Chrome/Edge desktop) -->
-    <div class="card" style="margin-top: var(--space-2xl);">
+    <div class="subpane" id="source-serial">
+    <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom: var(--space-md);">
             <h3 style="margin-bottom:0;">🔌 Serial Monitor</h3>
             <div style="display:flex; gap:0.5rem;">
@@ -613,12 +647,18 @@
         <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom: var(--space-md);">Flash your board first (Arduino IDE / PlatformIO), then connect via USB here. Chrome or Edge on desktop only — baud follows Code Parameters.</p>
         <pre id="serial-pane" style="max-height:220px; overflow-y:auto; padding:0.8rem; font-size:0.72rem; background:var(--bg-base); border:1px solid var(--border-glass); border-radius:var(--radius-md); margin:0; white-space:pre-wrap;">Waiting for connection…</pre>
     </div>
+    </div><!-- /subpane serial -->
 </section>
 
 <!-- ==================== CALCULATOR ==================== -->
 <section id="calculator">
     <h2>Electronics Calculators</h2>
     <p style="margin-bottom: var(--space-xl);">Essential engineering calculators for laboratory computations.</p>
+    <div class="subtabs" style="margin-bottom: var(--space-lg);">
+        <button class="subtab-btn active" data-pane="basic" onclick="showSubTab('calculator','basic')">⚡ Basic Circuits</button>
+        <button class="subtab-btn" data-pane="advanced" onclick="showSubTab('calculator','advanced')">📶 Filters, PCB &amp; Transistors</button>
+    </div>
+    <div class="subpane active" id="calculator-basic">
     <div class="grid-2">
         <div class="card">
             <h3>Ohm's Law Solver</h3>
@@ -655,6 +695,11 @@
             <button class="btn btn-primary btn-block" onclick="calculateRC()">Calculate</button>
             <div id="rc-result" class="alert alert-info hidden" style="margin-top: var(--space-md); margin-bottom:0;"></div>
         </div>
+    </div>
+    </div><!-- /subpane basic -->
+
+    <div class="subpane" id="calculator-advanced">
+    <div class="grid-2">
         <div class="card">
             <h3>RC Filter Cutoff</h3>
             <p style="font-size: 0.82rem; margin-bottom: var(--space-md);">fc = 1 / (2&pi;RC) &mdash; signals above fc are attenuated (low-pass)</p>
@@ -693,12 +738,18 @@
             <div id="bjt-result" class="alert alert-info hidden" style="margin-top: var(--space-md); margin-bottom:0;"></div>
         </div>
     </div>
+    </div><!-- /subpane advanced -->
 </section>
 
 <!-- ==================== SHOP ==================== -->
 <section id="shop">
     <h2>Hardware Store</h2>
     <p style="margin-bottom: var(--space-xl);">Official components and lab bundles — loaded from Firebase Cloud.</p>
+    <div class="subtabs">
+        <button class="subtab-btn active" data-pane="products" onclick="showSubTab('shop','products')">🛍️ Store Products</button>
+        <button class="subtab-btn" data-pane="catalog" onclick="showSubTab('shop','catalog')">📖 Cytron Catalog</button>
+    </div>
+    <div class="subpane" id="shop-catalog">
     <div class="card" style="margin-bottom: var(--space-2xl);">
         <h3 style="margin-bottom: 0.4rem;">📖 Full Cytron Catalog</h3>
         <p style="font-size:0.82rem; margin-bottom: var(--space-md);">Semua MCU board &amp; komponen dalam Pieware — setiap item disambung ke Cytron. Klik untuk beli.</p>
@@ -707,6 +758,8 @@
         <div id="catalog-area" style="max-height: 520px; overflow-y: auto;"></div>
         <p style="font-size:0.8rem; margin-top: var(--space-md); margin-bottom:0; color:var(--text-muted);">💡 Can't find what you need? <span onclick="navTo('feedback')" style="color:var(--gold-light); font-weight:700; cursor:pointer; text-decoration:underline;">Pull a request on Feedback!</span></p>
     </div>
+    </div><!-- /subpane catalog -->
+    <div class="subpane active" id="shop-products">
     <div class="grid-3" id="shop-grid">
         <div class="skeleton-card"><div class="skeleton-block"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
         <div class="skeleton-card"><div class="skeleton-block"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
@@ -715,6 +768,7 @@
         <div class="skeleton-card"><div class="skeleton-block"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
         <div class="skeleton-card"><div class="skeleton-block"></div><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
 </div>
+    </div><!-- /subpane products -->
 </section>
 
 <!-- ==================== FEEDBACK / REVIEWS ==================== -->

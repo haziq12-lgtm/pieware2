@@ -100,7 +100,7 @@ document.addEventListener('keydown', function(e) {
     }
 
     // Handle Enter key on navigation items
-    if (e.key === 'Enter' && e.target.classList.contains('nav-links') || e.target.parentElement.classList.contains('nav-links')) {
+    if (e.key === 'Enter' && (e.target.classList.contains('nav-links') || (e.target.parentElement && e.target.parentElement.classList.contains('nav-links')))) {
         const target = e.target.dataset.target;
         if (target) navTo(target);
     }
@@ -196,6 +196,18 @@ window.addEventListener('load', () => {
 // ===================================================================
 // NAVIGATION
 // ===================================================================
+const SECTION_TITLES = {
+    home: 'Premium Electronics Hub',
+    hub: 'Project Hub',
+    helper: 'Helper',
+    source: 'Source Code',
+    calculator: 'Calculator',
+    shop: 'Shop',
+    feedback: 'Feedback',
+    about: 'About',
+    admin: 'Admin'
+};
+
 function navTo(target) {
     // Tutup mobile menu
     document.getElementById('nav-links').classList.remove('mobile-open');
@@ -231,6 +243,15 @@ function navTo(target) {
     currentSection = target;
     window.scrollTo({ top: 0, behavior: 'auto' });
 
+    // Sync URL path with active section — /home, /helper, etc.
+    try {
+        const seg = window.location.pathname.split('/').filter(Boolean)[0] || 'home';
+        if (seg !== target) history.pushState({ section: target }, '', '/' + target);
+    } catch (e) {}
+
+    // Update browser tab title
+    document.title = 'Pieware 2 | ' + (SECTION_TITLES[target] || 'Premium Electronics Hub');
+
     // Admin: load data bila masuk
     if (target === 'admin') loadAdminData();
 
@@ -238,6 +259,14 @@ function navTo(target) {
     if (target !== 'helper' && typeof stopOutputSimulation === 'function') stopOutputSimulation();
     // Lightning: hanya aktif di home
     if (target === 'home') { startLightning(); } else { stopLightning(); }
+}
+
+// Sub-tabs within a section (Source Code, Calculator, Shop)
+function showSubTab(sectionId, pane) {
+    const sec = document.getElementById(sectionId);
+    if (!sec) return;
+    sec.querySelectorAll('.subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.pane === pane));
+    sec.querySelectorAll('.subpane').forEach(p => p.classList.toggle('active', p.id === sectionId + '-' + pane));
 }
 
 function toggleMenu() {
@@ -940,11 +969,13 @@ function renderShop() {
 }
 
 function loadAnnouncement() {
+    const el = document.getElementById('announcement-text');
+    const banner = document.getElementById('announcement-banner');
     db.ref('announcements').on('value', snap => {
         const val = snap.val();
-        if (val && val.text) {
-            document.getElementById('announcement-text').textContent = val.text;
-        }
+        const text = (val && val.text) ? String(val.text) : '';
+        if (el) el.textContent = text;
+        if (banner) banner.style.display = text ? 'flex' : 'none';
     });
 }
 
@@ -1199,25 +1230,46 @@ function exportPlatformIO() {
 // --- Serial Monitor (Prioriti 4.2): Web Serial API ---
 let serialPort = null, serialReader = null, serialKeepReading = false;
 
+function serialSetBtn(text) {
+    const b = document.getElementById('serial-btn');
+    if (b) b.textContent = text;
+}
+function serialCleanup() {
+    serialPort = null;
+    serialReader = null;
+    serialKeepReading = false;
+    serialSetBtn('🔌 Connect Board');
+}
+function onSerialDisconnect() {
+    if (!serialPort) return;
+    serialCleanup(); // read loop appends the '[disconnected]' marker itself
+}
+
 async function serialToggle() {
     if (serialPort) {
         serialKeepReading = false;
-        try { await serialReader.cancel(); } catch (e) {}
+        try { if (serialReader) await serialReader.cancel(); } catch (e) {}
         try { await serialPort.close(); } catch (e) {}
-        serialPort = null;
-        document.getElementById('serial-btn').textContent = '🔌 Connect Board';
+        serialCleanup();
         return;
     }
+    if (!window.isSecureContext) return showToast('Serial Monitor needs HTTPS or localhost');
     if (!('serial' in navigator)) return showToast('Web Serial needs Chrome or Edge on desktop');
     try {
         serialPort = await navigator.serial.requestPort();
         await serialPort.open({ baudRate: getCodeParams().baud });
         document.getElementById('serial-pane').textContent = '';
-        document.getElementById('serial-btn').textContent = '⏹ Disconnect';
+        serialSetBtn('⏹ Disconnect');
         serialKeepReading = true;
+        serialPort.addEventListener('disconnect', onSerialDisconnect);
         serialReadLoop();
     } catch (err) {
-        showToast('Serial: ' + (err.message || 'connection cancelled'));
+        try { if (serialPort) await serialPort.close(); } catch (e) {}
+        serialCleanup();
+        const msg = (err && err.name === 'NetworkError')
+            ? 'Port busy — close Arduino IDE Serial Monitor or other apps using the board, then retry'
+            : 'Serial: ' + ((err && err.message) || 'connection cancelled');
+        showToast(msg);
     }
 }
 async function serialReadLoop() {
@@ -1231,11 +1283,13 @@ async function serialReadLoop() {
             if (res.done) break;
             if (res.value) {
                 pane.textContent += res.value;
+                // Hadkan saiz — buang data lama supaya pane tak membesar tanpa had
+                if (pane.textContent.length > 50000) pane.textContent = pane.textContent.slice(-40000);
                 pane.scrollTop = pane.scrollHeight;
             }
         }
     } catch (e) { /* port closed */ }
-    if (!serialKeepReading) pane.textContent += '\n[disconnected]';
+    if (!serialKeepReading && serialPort === null) pane.textContent += '\n[disconnected]';
 }
 
 function downloadCode() {
@@ -1697,6 +1751,7 @@ function startOutputSimulation() {
 }
 
 function stopOutputSimulation() {
+    if (!simulationActive && !simulationInterval) return;
     simulationActive = false;
     if (simulationInterval) {
         clearInterval(simulationInterval);
@@ -4282,7 +4337,17 @@ navTo = function(target) {
     _originalNavTo(target);
 };
 // ===================================================================
-// INIT — set home as active
+// ROUTING — URL path reflects active section (/home, /helper, ...)
 // ===================================================================
-navTo('home');
+const ROUTES = ['home', 'hub', 'helper', 'source', 'calculator', 'shop', 'feedback', 'about', 'admin'];
+function routeFromPath() {
+    const seg = window.location.pathname.split('/').filter(Boolean)[0] || 'home';
+    return ROUTES.includes(seg) ? seg : 'home';
+}
+window.addEventListener('popstate', () => navTo(routeFromPath()));
+
+// ===================================================================
+// INIT — restore section from URL path (default: home)
+// ===================================================================
+navTo(routeFromPath());
 // Kekalkan sesi admin selepas refresh — dikendalikan oleh onAuthStateChanged

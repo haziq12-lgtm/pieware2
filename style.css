@@ -2070,3 +2070,31 @@ html, body { overflow-x: hidden !important; }
 @media (prefers-reduced-motion: reduce) {
     .is-hero > *, .is-title .is-grad, .is-title { animation: none !important; }
 }
+
+/* ===================================================================
+           SUB-TABS (section-level tab bars)
+           =================================================================== */
+.subtabs {
+    display: flex; gap: 0.4rem; flex-wrap: wrap;
+    margin-bottom: var(--space-xl);
+    border-bottom: 1px solid var(--border-glass);
+    padding-bottom: 0.6rem;
+}
+.subtab-btn {
+    padding: 0.45rem 1rem; border-radius: var(--radius-full);
+    font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    border: 1px solid var(--border-glass);
+    background: transparent; color: var(--text-muted);
+    transition: var(--transition); font-family: inherit;
+}
+.subtab-btn:hover { border-color: var(--gold); color: var(--gold-light); }
+.subtab-btn.active {
+    border-color: var(--gold);
+    background: rgba(212, 175, 55, 0.12);
+    color: var(--gold-light);
+}
+.subpane { display: none; }
+.subpane.active { display: block; }
+@media (prefers-reduced-motion: reduce) {
+    .subtab-btn { transition: none; }
+}
